@@ -24,6 +24,9 @@ func main() {
 	{
 		api.POST("/bike", controllers.CreateBike)
 		api.GET("/bikes", controllers.GetBikes)
+		api.GET("/bike/:id", controllers.GetBikeById)
+		api.PUT("/bike/:id", controllers.UpdateBike)
+		api.DELETE("/bike/:id", controllers.DeleteBike)
 	}
 
 	server.Run(":8080")
