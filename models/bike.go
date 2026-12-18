@@ -13,6 +13,7 @@ type Bike struct {
 	Image            string   `json:"image" gorm:"type:varchar(255)"`
 	ColorVariant     []string `json:"colorVariant" gorm:"serializer:json"`
 	UserId	int	`json:"user_id"`
+	User        User      `json:"-" gorm:"foreignKey:UserId"`
 }
 
 type BikeSpec struct {
