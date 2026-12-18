@@ -29,6 +29,7 @@ func main() {
 		protected := api.Group("/")
 		protected.Use(middlewares.RequireAuth())
 		{
+			protected.GET("/auth/me", controllers.GetCurrentUser)
 			protected.POST("/bike", controllers.CreateBike)
 			protected.GET("/bikes", controllers.GetBikes)
 			protected.GET("/bike/:id", controllers.GetBikeById)
