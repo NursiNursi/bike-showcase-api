@@ -11,6 +11,7 @@ type Bike struct {
 	Keyless          bool     `json:"keyless" gorm:"not null"`
 	Price            int64    `json:"price" gorm:"not null"`
 	Image            string   `json:"image" gorm:"type:varchar(255)"`
+	ImageId		 string    `json:"imageId"`
 	ColorVariant     []string `json:"colorVariant" gorm:"serializer:json"`
 	UserId	int	`json:"userId"`
 	User        User      `json:"-" gorm:"foreignKey:UserId"`
