@@ -12,7 +12,7 @@ type Bike struct {
 	Price            int64    `json:"price" gorm:"not null"`
 	Image            string   `json:"image" gorm:"type:varchar(255)"`
 	ColorVariant     []string `json:"colorVariant" gorm:"serializer:json"`
-	UserId	int	`json:"user_id"`
+	UserId	int	`json:"userId"`
 	User        User      `json:"-" gorm:"foreignKey:UserId"`
 }
 

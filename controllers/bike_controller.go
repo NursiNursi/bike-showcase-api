@@ -8,13 +8,23 @@ import (
 	"github.com/gin-gonic/gin"
 )
 
+// func initImageKit() *imagekit.Client {
+// 	client := imagekit.NewClient(
+// 		option.WithPrivateKey(os.Getenv("IMAGE_KIT_PRIVATE_KEY")),
+// 	)
+
+// 	return &client
+// }
+
 // Function Handlers
-func CreateBike(context *gin.Context) {
+func CreateBike(c *gin.Context) {
+	userId, _ := c.Get("userId")
+
 	var bike models.Bike
-	err := context.ShouldBindJSON(&bike)
+	err := c.ShouldBindJSON(&bike)
 
 	if err != nil {
-		context.JSON(http.StatusBadRequest, gin.H{
+		c.JSON(http.StatusBadRequest, gin.H{
 			"message": "Could not parse request data",
 			"error": err.Error(),
 		})
@@ -22,61 +32,70 @@ func CreateBike(context *gin.Context) {
 		return
 	}
 
-	bike.UserId = 1
+	bike.UserId = userId.(int)
 
 	config.DB.Create(&bike)
-	context.JSON(http.StatusCreated,
+	c.JSON(http.StatusCreated,
 		gin.H{
 			"message": "Bike Created",
 			"bike": bike,
 		})
 }
 
-func GetBikes(context *gin.Context) {
+func GetBikes(c *gin.Context) {
 	var bikes []models.Bike
 	
 	config.DB.Find(&bikes)
-	context.JSON(http.StatusOK, gin.H{
+	c.JSON(http.StatusOK, gin.H{
 		"message": "Bikes Retrieved",
 		"bikes": bikes,
 	})
 }
 
-func GetBikeById(context *gin.Context) {
+func GetBikeById(c *gin.Context) {
 	var bike models.Bike
-	paramsId := context.Param("id")
+	paramsId := c.Param("id")
 
 	var bikeData = config.DB.First(&bike, paramsId).Error;
 	if bikeData != nil {
-		context.JSON(http.StatusNotFound, gin.H{
+		c.JSON(http.StatusNotFound, gin.H{
 			"error": "Bike not found",
 		})
 		return
 	}
 
-	context.JSON(http.StatusOK, gin.H{
+	c.JSON(http.StatusOK, gin.H{
 		"message": "Bike Retrieved",
 		"bike": bike,
 	})
 }
 
-func UpdateBike(context *gin.Context) {
+func UpdateBike(c *gin.Context) {
+	userId, _ := c.Get("userId")
+
 	var bike models.Bike
-	paramsId := context.Param("id")
+	paramsId := c.Param("id")
 
 	var bikeData = config.DB.First(&bike, paramsId).Error;
 	if bikeData != nil {
-		context.JSON(http.StatusNotFound, gin.H{
+		c.JSON(http.StatusNotFound, gin.H{
 			"error": "Bike not found",
 		})
 		return
 	}
 
+	if bike.UserId != userId.(int) {
+		c.JSON(http.StatusForbidden, gin.H{
+			"error": "You are not authorized to update this bike",
+		})
+		return
+	}
+
 	var input models.Bike
-	err := context.ShouldBindJSON(&input)
+	err := c.ShouldBindJSON(&input)
 
 	if err != nil {
-		context.JSON(http.StatusBadRequest, gin.H{
+		c.JSON(http.StatusBadRequest, gin.H{
 			"message": "Could not parse request data",
 			"error": err.Error(),
 		})
@@ -85,26 +104,35 @@ func UpdateBike(context *gin.Context) {
 	}
 
 	config.DB.Model(&bike).Updates(input)
-	context.JSON(http.StatusOK, gin.H{
+	c.JSON(http.StatusOK, gin.H{
 		"message": "Bike Updated",
 		"bike": bike,
 	})
 }
 
-func DeleteBike(context *gin.Context) {
+func DeleteBike(c *gin.Context) {
+	userId, _ := c.Get("userId")
+
 	var bike models.Bike
-	paramsId := context.Param("id")
+	paramsId := c.Param("id")
 
 	var bikeData = config.DB.First(&bike, paramsId).Error;
 	if bikeData != nil {
-		context.JSON(http.StatusNotFound, gin.H{
+		c.JSON(http.StatusNotFound, gin.H{
 			"error": "Bike not found",
 		})
 		return
 	}
 
+	if bike.UserId != userId.(int) {
+		c.JSON(http.StatusForbidden, gin.H{
+			"error": "You are not authorized to delete this bike",
+		})
+		return
+	}
+
 	config.DB.Unscoped().Delete(&bike)
-	context.JSON(http.StatusOK, gin.H{
+	c.JSON(http.StatusOK, gin.H{
 		"message": "Bike Deleted",
 	})
 }

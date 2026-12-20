@@ -1,6 +1,7 @@
 package middlewares
 
 import (
+	"fmt"
 	"net/http"
 	"os"
 	"strings"
@@ -11,26 +12,46 @@ import (
 
 func RequireAuth() gin.HandlerFunc {
 	return func(context *gin.Context) {
-		tokenString := context.GetHeader("Authorization")
-		if tokenString == "" || !strings.HasPrefix(tokenString, "Bearer ") {
+		authHeader := context.GetHeader("Authorization")
+		if authHeader == "" || !strings.HasPrefix(authHeader, "Bearer ") {
 			context.AbortWithStatusJSON(http.StatusUnauthorized, gin.H{
 				"message": "Authorization header missing or invalid",
 			})
 			return
 		}
 
-		tokenString = strings.TrimPrefix(tokenString, "Bearer ")
+		tokenString := strings.TrimPrefix(authHeader, "Bearer ")
+
 		token, err := jwt.Parse(tokenString, func(token *jwt.Token) (interface{}, error) {
+			if _, ok := token.Method.(*jwt.SigningMethodHMAC); !ok {
+				return nil, fmt.Errorf("unexpected signing method: %v", token.Header["alg"])
+			}
 			return []byte(os.Getenv("JWT_SECRET")), nil
 		})
-
-		if claims, ok := token.Claims.(jwt.MapClaims); ok && token.Valid {
-			context.Set("user_id", int(claims["sub"].(float64)))
-		} else {
+		if err != nil || token == nil || !token.Valid {
 			context.AbortWithStatusJSON(http.StatusUnauthorized, gin.H{
 				"message": "Invalid token",
-				"error":   err.Error(),
 			})
+			return
 		}
+
+		claims, ok := token.Claims.(jwt.MapClaims)
+		if !ok {
+			context.AbortWithStatusJSON(http.StatusUnauthorized, gin.H{
+				"message": "Invalid token claims",
+			})
+			return
+		}
+
+		sub, ok := claims["sub"].(float64)
+		if !ok {
+			context.AbortWithStatusJSON(http.StatusUnauthorized, gin.H{
+				"message": "Invalid subject in token",
+			})
+			return
+		}
+
+		context.Set("userId", int(sub))
+		context.Next()
 	}
 }
